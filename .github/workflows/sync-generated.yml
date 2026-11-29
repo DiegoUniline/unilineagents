@@ -56,6 +56,8 @@ jobs:
         run: node scripts/test-mejoras.cjs
       - name: Test eval graders (no model, no cost)
         run: node scripts/test-eval-agentes.cjs
+      - name: Test color-ux (contrast generator and reviewer)
+        run: node scripts/test-color-ux.cjs
       - name: Synchronize generated assets on this PR branch
         shell: bash
         run: |

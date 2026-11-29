@@ -124,3 +124,6 @@ Pruebas: `node scripts/build.cjs && node scripts/test-mejoras.cjs`.
 - Correr: `node scripts/build.cjs && node scripts/eval-agentes.cjs --model opus [--solo E1,E3] [--repeticiones 3] [--tope 15]`. **Cuesta tokens reales**: no se corre en CI.
 - Resultados: `evals/resultados/<fecha>-<modelo>.md|json`.
 - Los calificadores se prueban sin modelo en CI: `node scripts/test-eval-agentes.cjs`.
+
+## Color UX (paletas medidas, no a ojo)
+`skills/color-ux`: método de color para apps de negocio (80–90 % neutros, marca, un acento, 4 estados con base/soft/strong separados de la marca, claro y oscuro) + `scripts/colores.cjs`: `generar --marca '#hex' [--css]` arma la paleta con todos los pares ≥ 4.5:1 (OKLCH, conserva la marca si alcanza) y `revisar` mide las variables CSS del proyecto (hex/rgb/hsl/oklch/shadcn/var(), claro y oscuro) y avisa de paletas de plantilla y estados que se confunden con la marca. Pruebas: `node scripts/test-color-ux.cjs`. Eval real E8.

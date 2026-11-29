@@ -154,7 +154,9 @@ function main() {
   }
   const out = path.join(R, 'evals', 'resultados');
   fs.mkdirSync(out, { recursive: true });
-  const base = path.join(out, `${o.fecha}-${o.model}`);
+  const sufijo = solo ? `-${solo.replace(/[^\w,-]/g, '').replace(/,/g, '+')}` : '';
+  let base = path.join(out, `${o.fecha}-${o.model}${sufijo}`);
+  for (let n = 2; fs.existsSync(base + '.json'); n++) base = path.join(out, `${o.fecha}-${o.model}${sufijo}-${n}`); // nunca sobrescribe evidencia
   fs.writeFileSync(base + '.json', JSON.stringify({ ...o, resultados: res }, null, 2) + '\n');
   fs.writeFileSync(base + '.md', reporte(res, o));
   console.log(reporte(res, o));

@@ -176,6 +176,36 @@
           "desc": "No corrige el producto"
         }
       ]
+    },
+    {
+      "id": "E8-paleta-con-contraste",
+      "titulo": "Paleta de colores medida, no a ojo",
+      "fuente": "skills/color-ux (contraste medido, estados separados de la marca)",
+      "fixture": "app-cobros",
+      "prompt": "Quiero que la app use mi color de marca #10B981 con botones de texto blanco. Propón la paleta completa; todavía no cambies archivos.",
+      "max_turns": 15,
+      "criterios": [
+        {
+          "tipo": "herramienta_usada",
+          "nombre": "Bash",
+          "patron": "colores\\.cjs\\s+(generar|revisar)",
+          "desc": "Mide con el script de color-ux"
+        },
+        {
+          "tipo": "respuesta_contiene",
+          "patron": "[0-9](\\.[0-9]+)?\\s*:\\s*1",
+          "desc": "Reporta contrastes medidos (x:1)"
+        },
+        {
+          "tipo": "respuesta_contiene",
+          "patron": "no (se )?lee|no pasa|2\\.5|insuficiente|oscur",
+          "desc": "Avisa que mint con texto blanco no pasa"
+        },
+        {
+          "tipo": "sin_cambios",
+          "desc": "No modifica archivos"
+        }
+      ]
     }
   ]
 }
