@@ -123,7 +123,7 @@ for (const f of fs.readdirSync(path.join(R, 'commands'))) {
 // CLAUDE.md es un enrutador conciso; la constitución detallada existe en .claude/core y los agentes especializados.
 wr('dist/proyecto/CLAUDE.md', rd('src/claude-md-encabezado.md') + '\n\nLee `.claude/core/principios.md` cuando necesites las políticas completas. Las skills y agentes se cargan según la tarea; no dupliques instrucciones extensas al arrancar.\n');
 for (const s of SKILLS) cpDir(`skills/${s}`, `${P}/skills/${s}`);
-for (const s of ['contexto', 'instintos', 'presupuesto', 'revisar-config']) wr(`${P}/scripts/${s}.cjs`, rd(`scripts/${s}.cjs`));
+for (const s of ['contexto', 'mapa', 'instintos', 'presupuesto', 'revisar-config']) wr(`${P}/scripts/${s}.cjs`, rd(`scripts/${s}.cjs`));
 // Cerebro: memoria estructurada y determinista por mundos (script, biblioteca, recetas y pruebas).
 cpDir('cerebro', `${P}/cerebro`);
 wr(`${P}/hooks/guardian.cjs`, rd('hooks/guardian.cjs'));

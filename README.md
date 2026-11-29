@@ -111,3 +111,10 @@ Todo se edita aquí. `DiegoUniline/uniline-plantilla` es un espejo de `dist/plan
 - **`/seguridad-config` (`scripts/revisar-config.cjs`):** revisa hooks, permisos, servidores MCP y secretos en configuración; sale con código 1 si hay hallazgos ALTA.
 
 Pruebas: `node scripts/build.cjs && node scripts/test-mejoras.cjs`.
+
+## Mapa de impacto (cerebro chico)
+`scripts/mapa.cjs` lee el código sin IA (tablas, funciones SQL, triggers, RPC, Edge Functions, imports) y las secciones de `docs/modulos/` y `docs/decisiones.md`.
+- `generar` → `docs/contexto/mapa.md` (≈700 tokens en mesa-pro, se carga al iniciar sesión) y el detalle en `.claude/cache/mapa.json` (no se versiona).
+- `impacto <archivo|tabla|función|edge-function>` → qué código, funciones SQL y triggers se afectan y las **secciones exactas** a leer.
+- Se rehace solo: el hook `Stop` y cualquier consulta lo regeneran si el código cambió.
+- Medición en mesa-pro (10 cambios reales, estimado por caracteres): ≈125,700 tokens leyendo el módulo principal completo → ≈35,400 con mapa (−72%). Detecta dependencias de código; las reglas de negocio siguen en los docs.

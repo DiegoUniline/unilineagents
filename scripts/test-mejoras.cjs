@@ -133,5 +133,46 @@ prueba('config: detecta MCP sin HTTPS', () => verdad(tiene('MEDIA', /HTTPS/), ''
 prueba('config: detecta clave en CLAUDE.md', () => verdad(tiene('ALTA', /Anthropic/), ''));
 prueba('config: sale con código 1 si hay ALTA', () => { let c = 0; try { execFileSync(process.execPath, [path.join(R, 'scripts', 'revisar-config.cjs'), '--raiz', malo], { stdio: 'ignore' }); } catch (e) { c = e.status; } igual(c, 1); });
 
+// ---------- 7. Mapa de impacto ----------
+const mapaJs = require(path.join(R, 'scripts', 'mapa.cjs'));
+const pm = tmp('mapa-');
+const escribir = (f, t) => { fs.mkdirSync(path.dirname(path.join(pm, f)), { recursive: true }); fs.writeFileSync(path.join(pm, f), t); };
+escribir('supabase/migrations/001.sql', `create table public.pedidos (id uuid);
+create table if not exists pagos (id uuid); -- comentario; con punto y coma
+create or replace function public.cobrar(p uuid) returns void language plpgsql as $$ begin update pedidos set x = 1; insert into pagos values (p); end; $$;
+create trigger trg_pago after insert on public.pagos for each row execute function cobrar();`);
+escribir('supabase/migrations/002.sql', `create or replace function cobrar(p uuid) returns void language plpgsql as $f$ begin update pedidos set y = 2; end; $f$;`);
+escribir('src/lib/cobranza.ts', `const { data } = await supabase.from("pagos").select("id");\nawait rpc("cobrar", { p });\nawait supabase.functions.invoke("crear-pedido");\nimport x from "electron"; ipc.invoke("no-es-edge");`);
+escribir('src/components/pos/Pos.tsx', `import { y } from "@/lib/cobranza";\nsupabase.from("pedidos").select();`);
+escribir('supabase/functions/crear-pedido/index.ts', `client.from("pedidos").insert({});`);
+escribir('docs/00-estado.md', '# Estado');
+escribir('docs/modulos/cobros.md', '# Cobros\n## Tabla `pagos`\nCampos de `pagos`.\n## Proceso\nLlama `cobrar` desde `cobranza`.\n');
+const g1 = mapaJs.generar(pm);
+prueba('mapa: SQL con $$ y ; internos se divide bien', () => igual(mapaJs.sentencias('create function f() as $$ a; b; $$; select 1').length, 2));
+prueba('mapa: cuenta tablas, funciones y triggers', () => verdad(/2 tablas · 1 funciones SQL · 1 triggers · 1 Edge Functions/.test(g1.md), g1.md));
+prueba('mapa: mapa.md pequeño (< 1,500 tokens)', () => verdad(g1.md.length / 3.5 < 1500, String(g1.md.length)));
+const iPagos = mapaJs.impacto(pm, 'pagos');
+prueba('mapa: tabla → código que la usa', () => igual(iPagos.afecta.ejemplos.join(), 'src/lib/cobranza.ts'));
+prueba('mapa: tabla → triggers', () => verdad(iPagos.afecta.triggers.some(t => t.startsWith('trg_pago')), JSON.stringify(iPagos.afecta)));
+prueba('mapa: tabla → primero la sección que la nombra', () => igual(iPagos.leer[0].ref, 'docs/modulos/cobros.md:2-3'));
+prueba('mapa: tabla → ahorro frente a módulo completo', () => verdad(iPagos.tokensSugeridos <= iPagos.tokensModulosCompletos, ''));
+prueba('mapa: función SQL usa su última definición', () => igual(mapaJs.impacto(pm, 'cobrar').afecta.tablas.join(), 'pedidos'));
+const iArch = mapaJs.impacto(pm, 'src/lib/cobranza.ts');
+prueba('mapa: archivo → quién lo importa (alias @/)', () => igual(iArch.afecta.loImportan.join(), 'src/components/pos/Pos.tsx'));
+prueba('mapa: archivo → sección que lo cita por nombre', () => verdad(iArch.leer.some(s => s.titulo === 'Proceso'), JSON.stringify(iArch.leer)));
+prueba('mapa: edge function solo si existe la carpeta', () => { igual(mapaJs.impacto(pm, 'crear-pedido').afecta.archivos, 1); igual(mapaJs.impacto(pm, 'no-es-edge').tipo, null); });
+prueba('mapa: desconocido sugiere y avisa', () => { const o = mapaJs.impacto(pm, 'pag'); igual(o.tipo, null); verdad(o.sugerencias.includes('pagos'), JSON.stringify(o)); });
+prueba('mapa: mismo código = mismo mapa.md', () => igual(mapaJs.generar(pm).md, g1.md));
+escribir('src/lib/nuevo.ts', 'supabase.from("clientes_nuevos").select();'); tocar(path.join(pm, 'src/lib/nuevo.ts'), 120);
+prueba('mapa: se rehace solo si el código cambió', () => igual(mapaJs.impacto(pm, 'clientes_nuevos').tipo, 'tabla'));
+prueba('mapa: la caché se ignora en git', () => igual(fs.readFileSync(path.join(pm, '.claude/cache/.gitignore'), 'utf8'), '*\n'));
+const outSesionMapa = execFileSync(process.execPath, [path.join(R, 'hooks', 'sesion.cjs')], { encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: pm } });
+prueba('mapa: la sesión carga mapa.md', () => verdad(outSesionMapa.includes('Mapa de impacto'), outSesionMapa.slice(0, 300)));
+git(pm, 'init', '-q'); git(pm, 'add', '.'); git(pm, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'base');
+escribir('src/lib/otro.ts', 'supabase.from("tabla_del_hook").select();'); tocar(path.join(pm, 'src/lib/otro.ts'), 240);
+process.env.CLAUDE_PROJECT_DIR = pm; evaluar({}); delete process.env.CLAUDE_PROJECT_DIR;
+prueba('mapa: el hook de memoria lo actualiza', () => verdad(fs.readFileSync(path.join(pm, 'docs/contexto/mapa.md'), 'utf8').includes('5 tablas') || fs.readFileSync(path.join(pm, '.claude/cache/mapa.json'), 'utf8').includes('tabla_del_hook'), 'no se regeneró'));
+prueba('dist: existe .claude/scripts/mapa.cjs', () => verdad(fs.existsSync(path.join(DP, '.claude/scripts/mapa.cjs')), ''));
+
 console.log(`${fallas ? '❌' : '✅'} mejoras: ${ok} ok · ${fallas} fallas`);
 process.exit(fallas ? 1 : 0);
