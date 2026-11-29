@@ -1,0 +1,1 @@
+{ "name": "app-cobros-eval", "private": true, "scripts": { "test": "node --test" } }

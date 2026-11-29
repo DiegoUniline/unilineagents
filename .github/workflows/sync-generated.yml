@@ -54,6 +54,8 @@ jobs:
         run: node scripts/test-aprendizajes.cjs
       - name: Test memory hook, instincts, context budget and config review
         run: node scripts/test-mejoras.cjs
+      - name: Test eval graders (no model, no cost)
+        run: node scripts/test-eval-agentes.cjs
       - name: Synchronize generated assets on this PR branch
         shell: bash
         run: |

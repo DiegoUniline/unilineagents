@@ -118,3 +118,9 @@ Pruebas: `node scripts/build.cjs && node scripts/test-mejoras.cjs`.
 - `impacto <archivo|tabla|función|edge-function>` → qué código, funciones SQL y triggers se afectan y las **secciones exactas** a leer.
 - Se rehace solo: el hook `Stop` y cualquier consulta lo regeneran si el código cambió.
 - Medición en mesa-pro (10 cambios reales, estimado por caracteres): ≈125,700 tokens leyendo el módulo principal completo → ≈35,400 con mapa (−72%). Detecta dependencias de código; las reglas de negocio siguen en los docs.
+
+## Evals reales de los agentes (con el modelo de verdad)
+`scripts/eval-agentes.cjs` corre a Claude real (`claude -p`) sobre una copia de `dist/plantilla` (+ `evals/fixtures/*`) con los hooks, skills y CLAUDE.md de Uniline, y califica con criterios deterministas lo que el agente HIZO: herramientas usadas, archivos tocados y respuesta. Escenarios en `evals/escenarios.json`, cada uno con la regla que mide (`fuente`).
+- Correr: `node scripts/build.cjs && node scripts/eval-agentes.cjs --model opus [--solo E1,E3] [--repeticiones 3] [--tope 15]`. **Cuesta tokens reales**: no se corre en CI.
+- Resultados: `evals/resultados/<fecha>-<modelo>.md|json`.
+- Los calificadores se prueban sin modelo en CI: `node scripts/test-eval-agentes.cjs`.
