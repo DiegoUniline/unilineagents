@@ -41,9 +41,10 @@ jobs:
           if ! diff -rq .fuente/dist/plantilla/.github/workflows .github/workflows >/dev/null; then
             echo "::warning::Los workflows de la fuente cambiaron. Actualízalos a mano (Actions no puede modificar .github/workflows)."
           fi
-          rsync -a --delete \
-            --exclude '/.git/' --exclude '/.fuente/' --exclude '/.github/workflows/' \
-            .fuente/dist/plantilla/ ./
+          # Borra todo menos .git, la fuente y los workflows; luego copia la fuente.
+          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name .fuente ! -name .github -exec rm -rf {} +
+          if [ -d .github ]; then find .github -mindepth 1 -maxdepth 1 ! -name workflows -exec rm -rf {} +; fi
+          tar -C .fuente/dist/plantilla --exclude=./.github/workflows -cf - . | tar -xf -
           rm -rf .fuente
       - name: Publicar en main
         shell: bash
