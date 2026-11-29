@@ -140,26 +140,66 @@ function generar(r) {
 
 // Verifica cada evidencia `ruta:línea` `símbolo` de docs/flujos/*.md contra el código actual (sin IA).
 // VIGENTE: el símbolo está en esa línea · MOVIDO: está en otra línea del archivo · ROTO: no está o no existe.
+function archivosRepo(raiz) {
+  try { return require('child_process').execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: raiz, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').filter(Boolean); }
+  catch { return [...CODIGO, 'supabase/migrations', 'tools'].flatMap(d => recorrer(path.join(raiz, d), () => true)).map(f => rel(raiz, f)); }
+}
+// Completa abreviaturas SIN ambigüedad: «`:76`» o «`…:76`» → archivo citado antes en la misma línea;
+// «`…/ops/x.js:67`» → la única ruta del repo que termina así. Lo ambiguo se deja (queda sin verificar).
+function normalizar(texto, repo) {
+  return texto.split('\n').map(l => {
+    let ultimo = null;
+    return l.replace(/`([^`\s]*):(\d+)((?:-\d+)?)`/g, (todo, r_, n, rango) => {
+      const limpio = r_.replace(/^(…|\.\.\.)\/?/, '');
+      if (r_ && !/^(…|\.\.\.)/.test(r_) && repo.includes(r_)) { ultimo = r_; return todo; }
+      if (limpio && /\.\w+$/.test(limpio)) {
+        const c = repo.filter(f => f === limpio || f.endsWith('/' + limpio));
+        if (c.length === 1) { ultimo = c[0]; return `\`${c[0]}:${n}${rango}\``; }
+        return todo;
+      }
+      return ultimo ? `\`${ultimo}:${n}${rango}\`` : todo;
+    });
+  }).join('\n');
+}
+
+// Verifica cada evidencia `ruta:línea[-fin]` `símbolo` de docs/flujos/*.md contra el código actual (sin IA).
+// VIGENTE: el símbolo está en esa línea (o rango) · MOVIDO: está en otra línea · ROTO: no está o no existe.
+// INCOMPLETO: hay citas con línea que no se pueden verificar (sin símbolo o abreviadas con ambigüedad).
 function verificarFlujos(raiz, actualizar = false) {
   const dir = path.join(raiz, 'docs', 'flujos');
   const res = [];
-  for (const f of recorrer(dir, p => p.endsWith('.md') && !/README\.md$/i.test(p)).sort()) {
-    let texto = fs.readFileSync(f, 'utf8');
-    const info = { id: 'flujo:' + path.basename(f, '.md'), doc: rel(raiz, f), pasos: 0, rotos: [], movidos: [], archivos: [] };
+  const archivosMd = recorrer(dir, p => p.endsWith('.md') && !/README\.md$/i.test(p)).sort();
+  const repo = archivosMd.length ? archivosRepo(raiz) : [];
+  for (const f of archivosMd) {
+    const original = fs.readFileSync(f, 'utf8');
+    let texto = normalizar(original, repo);
+    const info = { id: 'flujo:' + path.basename(f, '.md'), doc: rel(raiz, f), pasos: 0, rotos: [], movidos: [], sinVerificar: [], archivos: [] };
     const cache = {};
     const lineasDe = r_ => (cache[r_] = cache[r_] || (fs.existsSync(path.join(raiz, r_)) ? fs.readFileSync(path.join(raiz, r_), 'utf8').split('\n') : null));
-    texto = texto.replace(/`([\w@./-]+\.\w+):(\d+)`(\s*)`([^`]+)`/g, (todo, r_, n, esp, sim) => {
+    const vistas = new Set();
+    texto = texto.replace(/`([\w@./$-]+\.\w+):(\d+)((?:-\d+)?)`(\s*)`([^`]+)`/g, (todo, r_, n, rango, esp, sim, pos) => {
+      vistas.add(pos);
       info.pasos++; if (!info.archivos.includes(r_)) info.archivos.push(r_);
-      const L = lineasDe(r_), linea = Number(n);
+      const L = lineasDe(r_), linea = Number(n), fin = rango ? Number(rango.slice(1)) : linea;
       if (!L) { info.rotos.push(`${r_}:${n} ${sim} (archivo no existe)`); return todo; }
-      if ((L[linea - 1] || '').includes(sim)) return todo;
+      for (let k = linea; k <= Math.max(linea, fin); k++) if ((L[k - 1] || '').includes(sim)) return todo;
       const cand = L.map((l, i) => l.includes(sim) ? i + 1 : 0).filter(Boolean).sort((a, b) => Math.abs(a - linea) - Math.abs(b - linea));
       if (!cand.length) { info.rotos.push(`${r_}:${n} ${sim} (el símbolo ya no está)`); return todo; }
       info.movidos.push(`${r_}:${n}→${cand[0]} ${sim}`);
       return actualizar ? `\`${r_}:${cand[0]}\`${esp}\`${sim}\`` : todo;
     });
-    info.estado = !info.pasos ? 'SIN_EVIDENCIA' : info.rotos.length ? 'ROTO' : info.movidos.length && !actualizar ? 'MOVIDO' : 'VIGENTE';
-    if (actualizar && info.movidos.length) fs.writeFileSync(f, texto);
+    // En «Contradicciones» y «Límites» se citan a propósito referencias viejas o de docs: no se exigen.
+    const libres = [];
+    for (const h of texto.matchAll(/^#{2,3}\s.*$/gm)) libres.push([h.index, /contradicc|l[íi]mites/i.test(h[0])]);
+    const enLibre = i => { let r = false; for (const [p_, l_] of libres) if (p_ <= i) r = l_; return r; };
+    for (const m of texto.matchAll(/`([^`\s]*):(\d+)((?:-\d+)?)`/g)) {
+      if (enLibre(m.index)) continue;
+      const siguiente = texto.slice(m.index + m[0].length).match(/^\s*`[^`]+`/);
+      const verificada = /^[\w@./$-]+\.\w+$/.test(m[1]) && siguiente;
+      if (!verificada) info.sinVerificar.push(m[0].replace(/`/g, ''));
+    }
+    info.estado = !info.pasos ? 'SIN_EVIDENCIA' : info.rotos.length ? 'ROTO' : info.sinVerificar.length ? 'INCOMPLETO' : info.movidos.length && !actualizar ? 'MOVIDO' : 'VIGENTE';
+    if (actualizar && texto !== original) fs.writeFileSync(f, texto);
     res.push(info);
   }
   return res;
@@ -183,7 +223,7 @@ function resumen(mapa) {
   }
   if ((mapa.flujos || []).length) {
     L.push('## Flujos trazados (paso a paso con evidencia; `mapa.cjs impacto flujo:<id>` para ver sus secciones)');
-    for (const f of mapa.flujos) L.push(`- ${f.id} · ${f.estado} (${f.pasos} evidencias${f.rotos.length ? `, ${f.rotos.length} rotas: re-trazar con el agente cartografo` : ''})`);
+    for (const f of mapa.flujos) L.push(`- ${f.id} · ${f.estado} (${f.pasos} evidencias${f.rotos.length ? `, ${f.rotos.length} rotas: re-trazar con el agente cartografo` : ''}${f.sinVerificar && f.sinVerificar.length ? `, ${f.sinVerificar.length} citas sin verificar` : ''})`);
     L.push('');
   }
   const compartidos = Object.entries(u).map(([n, s]) => [n, s.size, new Set([...s].map(f => mapa.archivos[f].area)).size]).sort((a, b) => b[2] - a[2] || b[1] - a[1]).slice(0, 12);
@@ -287,8 +327,9 @@ if (require.main === module) {
       else for (const f of r_) {
         console.log(`${f.estado.padEnd(13)} ${f.id} · ${f.pasos} evidencias${f.movidos.length ? ` · ${f.movidos.length} movidas${actualizar ? ' (líneas actualizadas)' : ' (usa --actualizar-lineas)'}` : ''}`);
         for (const x of f.rotos) console.log(`   ROTO ${x}`);
+        if (f.sinVerificar.length) console.log(`   SIN VERIFICAR ${f.sinVerificar.length}: ${f.sinVerificar.slice(0, 6).join(', ')}${f.sinVerificar.length > 6 ? '…' : ''} (cita ruta:línea seguida de \`símbolo\`)`);
       }
-      if (r_.some(f => f.estado !== 'VIGENTE' && f.estado !== 'MOVIDO')) process.exitCode = 1;
+      if (r_.some(f => !['VIGENTE', 'MOVIDO'].includes(f.estado))) process.exitCode = 1;
     }
     else { console.log('Uso: mapa.cjs generar | impacto <archivo|tabla|función|módulo|flujo:id> [--risk high] [--json] | secciones <módulo> | flujos [--actualizar-lineas] [--json]'); process.exitCode = 2; }
   } catch (e) { console.error('✖ ' + e.message); process.exitCode = 1; }

@@ -200,6 +200,12 @@ prueba('flujos: no se listan como módulos', () => verdad(!/\*\*flujo:/.test(g2.
 prueba('flujos: impacto de una tabla muestra el flujo', () => verdad(mapaJs.impacto(pm, 'pagos').flujos.some(f => f.startsWith('flujo:cobrar')), JSON.stringify(mapaJs.impacto(pm, 'pagos').flujos)));
 prueba('flujos: impacto de un archivo muestra el flujo que lo cita', () => verdad(mapaJs.impacto(pm, 'src/lib/cobranza.ts').flujos.some(f => f.startsWith('flujo:cobrar')), ''));
 prueba('flujos: comando sale con código 1 si hay ROTO', () => { let c = 0; try { execFileSync(process.execPath, [path.join(R, 'scripts/mapa.cjs'), 'flujos', '--raiz', pm], { stdio: 'ignore' }); } catch (e) { c = e.status; } igual(c, 1); });
+escribir('docs/flujos/abreviado.md', '# Flujo: abreviado\n1. `src/lib/cobranza.ts:1` `from("pagos")` y luego `:2` `rpc("cobrar"`\n2. `…/lib/cobranza.ts:3` `invoke`\n3. rango `src/lib/cobranza.ts:1-3` `rpc("cobrar"`\n');
+prueba('flujos: abreviaturas sin ambigüedad se completan y verifican', () => { const f = mapaJs.verificarFlujos(pm).find(x => x.id === 'flujo:abreviado'); igual(f.estado, 'VIGENTE'); igual(f.pasos, 4); });
+escribir('docs/flujos/sinsimbolo.md', '# Flujo: sin símbolo\n1. `src/lib/cobranza.ts:1` `from("pagos")`\n2. ver `src/lib/cobranza.ts:2` sin símbolo y `:9`\n## ⚠️ Contradicciones\n- el doc cita `viejo.ts:10-20` (ya no existe)\n');
+prueba('flujos: cita sin símbolo deja el flujo INCOMPLETO (nada se salta en silencio)', () => { const f = mapaJs.verificarFlujos(pm).find(x => x.id === 'flujo:sinsimbolo'); igual(f.estado, 'INCOMPLETO'); igual(f.sinVerificar.length, 2); });
+mapaJs.verificarFlujos(pm, true);
+prueba('flujos: --actualizar-lineas guarda las abreviaturas completas', () => verdad(fs.readFileSync(path.join(pm, 'docs/flujos/abreviado.md'), 'utf8').includes('`src/lib/cobranza.ts:2` `rpc'), ''));
 prueba('cartografo: agente generado en dist', () => verdad(fs.readFileSync(path.join(DP, '.claude/agents/cartografo.md'), 'utf8').includes('AGENTE CARTÓGRAFO'), ''));
 prueba('cartografo: comando /trazar generado', () => verdad(fs.existsSync(path.join(DP, '.claude/skills/trazar/SKILL.md')), ''));
 prueba('comprobador: agente generado con formato HICE/DEBE PASAR/PASÓ/VEREDICTO', () => { const t = fs.readFileSync(path.join(DP, '.claude/agents/comprobador.md'), 'utf8'); verdad(['HICE:', 'DEBE PASAR:', 'PASÓ:', 'VEREDICTO:', 'FALSO POSITIVO', 'razón correcta'].every(x => t.includes(x)), 'faltan partes del formato'); });

@@ -9,7 +9,7 @@ argument-hint: <flujo en palabras, p. ej. "cobrar una cuenta"> | revisar
 Tu objetivo: que cualquier agente sepa **qué camino sigue el sistema** para una operación («cobrar», «juntar cuentas») sin volver a investigar. Lees SOLO el código del camino y dejas `docs/flujos/<id>.md`: corto, con cada paso demostrado en el código. **Solo lectura del sistema**: no cambias código, BD ni otros docs; tu único archivo de salida es el flujo.
 
 ## Reglas que no se rompen
-1. **Cada paso lleva evidencia verificable:** `` `ruta:línea` `símbolo` ``. El símbolo es texto EXACTO que aparece en esa línea (nombre de función, rpc, tabla, componente). El script lo comprueba; si no coincide, el flujo sale ROTO.
+1. **Cada cita lleva evidencia verificable completa:** `` `ruta/completa.ts:línea` `símbolo` ``. El símbolo es texto EXACTO que aparece en esa línea. Sin abreviaturas (`` `:76` ``, `` `…/x.js:67` ``) ni citas sin símbolo: el script las cuenta y deja el flujo **INCOMPLETO**. Si no coincide, sale ROTO.
 2. **Nada sin leer.** Si no abriste el archivo y viste la línea, el paso no existe. Lo que supones va en «Límites», nunca en el camino.
 3. **Ramas obligatorias** cuando el código bifurca (sin internet, caja principal, rol sin permiso, error, reintento). Un camino lineal en un sistema con ramas es falso.
 4. **Contradicciones se reportan, no se resuelven.** Si el código no hace lo que dice `docs/decisiones.md` o `docs/modulos/*`, escríbelo en «⚠️ Contradicciones» citando ambos lados.
