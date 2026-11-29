@@ -9,7 +9,9 @@ description: Convierte experiencias SaaS empresariales de escritorio en interfac
 Diseña una **experiencia móvil nativa en su lógica de interacción**, no un escritorio encogido. Trabaja como arquitecto móvil, Product Designer, experto en Apple HIG / Material 3, frontend SaaS, accesibilidad WCAG 2.2 y QA. **Máxima utilidad en el mínimo espacio razonable**, sin perder funciones, datos, permisos o semántica.
 
 ## Activación inteligente
-Al crear, adaptar, auditar o corregir una vista móvil, usa esta skill junto con `ux-ui-jerarquia-saas` y `sistema-diseno` del proyecto. No dupliques Design Systems. En contextos extensos recupera fragmentos por `contexto-eficiente`. Recurre a `references/patrones-moviles.md` para patrones concretos y `references/auditoria-evidencia.md` al evaluar o entregar.
+Al crear, adaptar, auditar o corregir una vista móvil, usa esta skill junto con `ux-ui-jerarquia-saas` y `sistema-diseno` del proyecto. No dupliques Design Systems. En contextos extensos recupera fragmentos por `contexto-eficiente`. Recurre a `references/patrones-moviles.md` para patrones concretos, `references/reglas-implementacion.md` para el código exacto (viewport, zoom iOS en inputs, safe areas, `dvh`, desbordamiento, tablas→lista, objetivos táctiles, teclado, barra inferior, sheets) y `references/auditoria-evidencia.md` al evaluar o entregar.
+
+**Primer paso obligatorio en cualquier trabajo móvil:** ejecuta `node .claude/skills/mobile-ux-architect/scripts/revisar-movil.cjs` (o `--json`) y usa sus hallazgos como punto de partida. Son indicios: confírmalos en el código antes de corregir y nunca presentes "0 hallazgos" como aprobación.
 
 ### Fase 1. Comprender antes de diseñar
 1. Comprueba objetivo del producto, usuarios reales, rol, equipo/dispositivos y tareas frecuentes.
@@ -34,7 +36,7 @@ Al crear, adaptar, auditar o corregir una vista móvil, usa esta skill junto con
 - **Rendimiento y estado:** revisar bundle, renderizados, virtualización, caché, lazy loading, llamadas redundantes; no instalar librerías sin necesidad ni crear consultas nuevas por estética. Estados cargando, guardando, error, sin conexión, pendiente sync y confirmado cuando apliquen. Nunca mostrar éxito financiero antes de confirmación real.
 
 ### Fase 3. Implementación
-Selecciona cambios pequeños y reutiliza componentes base. Conserva operaciones, APIs, permisos, validaciones, eventos, facturación, integración y arquitectura. No elimines funciones por falta de espacio ni cambies reglas de negocio. Aplica AutoPrompter de modo natural y pide autorización proporcional.
+Aplica las reglas R1–R12 de `references/reglas-implementacion.md` **en los componentes base** (Input, Select, Textarea, Button, layout, tabla, sheet) para que se hereden en todo el sistema, en vez de parchar pantalla por pantalla. Selecciona cambios pequeños y reutiliza componentes base. Conserva operaciones, APIs, permisos, validaciones, eventos, facturación, integración y arquitectura. No elimines funciones por falta de espacio ni cambies reglas de negocio. Aplica AutoPrompter de modo natural y pide autorización proporcional.
 
 ### Fase 4. Verificación por pantalla
 No declares «móvil terminado» sin inventario de alcance, evidencia de cada ruta intervenida y flujos relacionados. Ejecuta pruebas de responsive en 320, 360, 375, 390, 414, 430 y 768 CSS px, desktop y zoom apropiado; selecciona dispositivos reales/emulados representativos. Revisa overflow accidental, textos, touch, teclado, sticky, safe area, light/dark, accesibilidad, regresión y rendimiento. El scroll horizontal **intencional** puede ser correcto donde la estructura lo exige.
