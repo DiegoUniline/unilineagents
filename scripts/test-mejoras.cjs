@@ -202,6 +202,8 @@ prueba('flujos: impacto de un archivo muestra el flujo que lo cita', () => verda
 prueba('flujos: comando sale con código 1 si hay ROTO', () => { let c = 0; try { execFileSync(process.execPath, [path.join(R, 'scripts/mapa.cjs'), 'flujos', '--raiz', pm], { stdio: 'ignore' }); } catch (e) { c = e.status; } igual(c, 1); });
 prueba('cartografo: agente generado en dist', () => verdad(fs.readFileSync(path.join(DP, '.claude/agents/cartografo.md'), 'utf8').includes('AGENTE CARTÓGRAFO'), ''));
 prueba('cartografo: comando /trazar generado', () => verdad(fs.existsSync(path.join(DP, '.claude/skills/trazar/SKILL.md')), ''));
+prueba('comprobador: agente generado con formato HICE/DEBE PASAR/PASÓ/VEREDICTO', () => { const t = fs.readFileSync(path.join(DP, '.claude/agents/comprobador.md'), 'utf8'); verdad(['HICE:', 'DEBE PASAR:', 'PASÓ:', 'VEREDICTO:', 'FALSO POSITIVO', 'razón correcta'].every(x => t.includes(x)), 'faltan partes del formato'); });
+prueba('comprobador: comando /comprobar generado', () => verdad(fs.existsSync(path.join(DP, '.claude/skills/comprobar/SKILL.md')), ''));
 
 console.log(`${fallas ? '❌' : '✅'} mejoras: ${ok} ok · ${fallas} fallas`);
 process.exit(fallas ? 1 : 0);
