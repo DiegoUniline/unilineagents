@@ -27,6 +27,12 @@ if (fs.existsSync(estado) || fs.existsSync(path.join(docs, '00-mapa.md'))) {
 } else {
   out += '\n\n## Estado del proyecto\nNo existe /docs. Si se va a trabajar en este proyecto, sugiere /iniciar.\n';
 }
+// Instintos con confianza alta (≥ 0.7): patrones aprendidos con evidencia, máximo 5.
+try {
+  const ins = JSON.parse(fs.readFileSync(path.join(docs, 'instintos.json'), 'utf8')).instintos || [];
+  const top = ins.filter(i => i.estado === 'activo' && i.confianza >= 0.7).sort((a, b) => b.confianza - a.confianza).slice(0, 5);
+  if (top.length) out += '\n### Instintos del proyecto (aplícalos si corresponde; contradícelos con evidencia si fallan)\n' + top.map(i => `- ${i.id} (${i.confianza}) ${i.patron} — cuando: ${i.cuando}`).join('\n') + '\n';
+} catch {}
 out += '\nContinuidad: lee solo documentos relevantes; no inventes resultados; checkpoint tras hitos importantes.\n';
-out += '\nComandos Uniline: /iniciar /disenar /modulo /proponer /inventario /auditar /reauditar /cambio /corregir /probar /respuestas /estado /autoprompt /evaluar\n';
+out += '\nComandos Uniline: /iniciar /disenar /modulo /proponer /inventario /auditar /reauditar /cambio /corregir /probar /respuestas /estado /autoprompt /evaluar /presupuesto /seguridad-config\n';
 process.stdout.write(out);

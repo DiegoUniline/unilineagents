@@ -100,3 +100,14 @@ La skill `memoria-asociativa` y el router `node .claude/scripts/contexto.cjs rou
 
 ## Aprendizaje comprobable de errores (objetivo 9.5)
 La skill `aprendizaje-verificable` convierte fallos comprobados en incidentes `docs/incidentes/INC-XXX.md` con causa, evidencia reproducible anterior al arreglo, caso de regresión y revisión independiente. La plantilla `calidad/aprendizajes.json` registra hallazgos y `calidad/verificar-entrega.cjs` exige prueba vigente + evidencia para `verified` y bloquea críticas/altas abiertas. Se conserva el mapa `memoria-asociativa` sin copiar todos los módulos. **Los controles estáticos, CI y registro vacío no garantizan ausencia de fallos ni nota 9.5:** QA debe buscar defectos no registrados y un auditor revisar adaptadores reales.
+
+## Un solo lugar para editar · plantilla espejo
+Todo se edita aquí. `DiegoUniline/uniline-plantilla` es un espejo de `dist/plantilla`: su workflow `espejo-plantilla.yml` la iguala a diario (o a mano desde Actions) y publica en su `main`. Los workflows de la plantilla no se copian solos (GitHub no deja que Actions los cambie); si cambias `templates/plantilla/*.yml`, actualízalos a mano allá. Los proyectos siguen recibiendo cambios por el PR semanal de `.uniline/sync.cjs`.
+
+## Memoria automática, instintos, presupuesto y seguridad de configuración
+- **Hook `Stop` (`hooks/memoria.cjs`):** si hay cambios de código más nuevos que `docs/00-estado.md` y `docs/bitacora.md`, pide actualizarlos antes de cerrar. Bloquea una sola vez por turno.
+- **Instintos (`scripts/instintos.cjs`, `docs/instintos.json`):** patrones con confianza (0.3 → +0.2 por evidencia, −0.3 si se contradicen). Los ≥ 0.7 se cargan al iniciar sesión. Detalle en `aprendizaje-verificable`.
+- **`/presupuesto` (`scripts/presupuesto.cjs`):** estima cuánto contexto entra siempre y qué skills pesan más.
+- **`/seguridad-config` (`scripts/revisar-config.cjs`):** revisa hooks, permisos, servidores MCP y secretos en configuración; sale con código 1 si hay hallazgos ALTA.
+
+Pruebas: `node scripts/build.cjs && node scripts/test-mejoras.cjs`.

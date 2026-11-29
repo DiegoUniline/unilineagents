@@ -123,18 +123,20 @@ for (const f of fs.readdirSync(path.join(R, 'commands'))) {
 // CLAUDE.md es un enrutador conciso; la constitución detallada existe en .claude/core y los agentes especializados.
 wr('dist/proyecto/CLAUDE.md', rd('src/claude-md-encabezado.md') + '\n\nLee `.claude/core/principios.md` cuando necesites las políticas completas. Las skills y agentes se cargan según la tarea; no dupliques instrucciones extensas al arrancar.\n');
 for (const s of SKILLS) cpDir(`skills/${s}`, `${P}/skills/${s}`);
-wr(`${P}/scripts/contexto.cjs`, rd('scripts/contexto.cjs'));
+for (const s of ['contexto', 'instintos', 'presupuesto', 'revisar-config']) wr(`${P}/scripts/${s}.cjs`, rd(`scripts/${s}.cjs`));
 // Cerebro: memoria estructurada y determinista por mundos (script, biblioteca, recetas y pruebas).
 cpDir('cerebro', `${P}/cerebro`);
 wr(`${P}/hooks/guardian.cjs`, rd('hooks/guardian.cjs'));
 wr(`${P}/hooks/sesion.cjs`, rd('hooks/sesion.cjs'));
 wr(`${P}/hooks/recordatorio.cjs`, rd('hooks/recordatorio.cjs'));
+wr(`${P}/hooks/memoria.cjs`, rd('hooks/memoria.cjs'));
 wr(`${P}/core/principios.md`, PRINCIPIOS);
 wr(`${P}/settings.json`, JSON.stringify({
   hooks: {
     SessionStart: [{ hooks: [{ type: 'command', command: 'node "$CLAUDE_PROJECT_DIR/.claude/hooks/sesion.cjs"' }] }],
     UserPromptSubmit: [{ hooks: [{ type: 'command', command: 'node "$CLAUDE_PROJECT_DIR/.claude/hooks/recordatorio.cjs"' }] }],
     PreToolUse: [{ matcher: 'Bash|Write|Edit|MultiEdit|mcp__.*', hooks: [{ type: 'command', command: 'node "$CLAUDE_PROJECT_DIR/.claude/hooks/guardian.cjs"', timeout: 10 }] }],
+    Stop: [{ hooks: [{ type: 'command', command: 'node "$CLAUDE_PROJECT_DIR/.claude/hooks/memoria.cjs"', timeout: 10 }] }],
   },
 }, null, 2));
 wr('dist/proyecto/AGENTS.md', rd('dist/AGENTS.md'));
@@ -154,6 +156,11 @@ fs.cpSync(path.join(R, 'templates/calidad'), path.join(R, T, 'calidad'), { recur
 wr(`${T}/docs/contexto/relaciones.json`, rd('templates/contexto/relaciones.json'));
 fs.mkdirSync(path.join(R, T, '.github/workflows'), { recursive: true });
 fs.cpSync(path.join(R, 'templates/plantilla/quality.yml'), path.join(R, T, '.github/workflows/quality.yml'));
+// Sincronización de proyectos (PR semanal) y espejo de la plantilla central (diario).
+fs.cpSync(path.join(R, 'templates/plantilla/uniline-agents-sync.yml'), path.join(R, T, '.github/workflows/uniline-agents-sync.yml'));
+fs.cpSync(path.join(R, 'templates/plantilla/espejo-plantilla.yml'), path.join(R, T, '.github/workflows/espejo-plantilla.yml'));
+fs.cpSync(path.join(R, 'templates/plantilla/uniline'), path.join(R, T, '.uniline'), { recursive: true });
+wr(`${T}/docs/instintos.json`, JSON.stringify({ version: 1, instintos: [] }, null, 2));
 
 const vacio = t => `# ${t}\n`;
 wr(`${T}/docs/00-estado.md`, rd('templates/docs/00-estado.md')

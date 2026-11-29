@@ -897,6 +897,14 @@ Siempre que un defecto importante sea descubierto, reaparezca, se corrija o se p
 
 Referencia: `references/registro.md`.
 
+## Instintos (nivel ligero, complemento de los incidentes)
+No todo aprendizaje es un defecto. Un **instinto** es un patrón observado en este proyecto («en este cliente los folios se reinician por sucursal», «el dueño prefiere modales a páginas nuevas») con un nivel de confianza.
+- Registrar SOLO con fuente verificable (archivo:línea, D-XXX, P-XXX, commit o evidencia de prueba): `node .claude/scripts/instintos.cjs agregar --patron "…" --cuando "…" --fuente "…"`. Empieza en 0.3.
+- Cada nueva evidencia independiente: `reforzar I-XXX --fuente "…"` (+0.2, tope 0.95). Una fuente no se cuenta dos veces.
+- Si un caso real lo desmiente: `contradecir I-XXX --fuente "…"` (−0.3; debajo de 0.1 se archiva). No borrar instintos a mano.
+- Con confianza ≥ 0.7 y 3 evidencias a favor: `promover I-XXX --destino "skill:… | regla | escenario"` y entonces editar ese destino citando el instinto. Si el patrón protege dinero, permisos o datos, el destino es un **escenario de regresión**, no un texto.
+- La sesión carga automáticamente los instintos activos con confianza ≥ 0.7 (máximo 5). Un instinto NO sustituye un incidente: un defecto reproducido sigue el ciclo de arriba.
+
 ---
 
 # SKILL: auditoria-codigo

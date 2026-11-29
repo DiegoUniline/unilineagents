@@ -52,6 +52,8 @@ jobs:
         run: node scripts/test-contexto.cjs
       - name: Test executable learning and regression ledger
         run: node scripts/test-aprendizajes.cjs
+      - name: Test memory hook, instincts, context budget and config review
+        run: node scripts/test-mejoras.cjs
       - name: Synchronize generated assets on this PR branch
         shell: bash
         run: |
