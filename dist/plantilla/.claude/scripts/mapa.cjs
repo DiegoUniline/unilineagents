@@ -33,6 +33,7 @@ function fuentes(raiz) {
   const sql = recorrer(path.join(raiz, 'supabase', 'migrations'), p => p.endsWith('.sql')).sort();
   const docs = recorrer(path.join(raiz, 'docs', 'modulos'), p => p.endsWith('.md') && !/README\.md$/i.test(p)).sort();
   if (fs.existsSync(path.join(raiz, 'docs', 'decisiones.md'))) docs.push(path.join(raiz, 'docs', 'decisiones.md'));
+  docs.push(...recorrer(path.join(raiz, 'docs', 'flujos'), p => p.endsWith('.md') && !/README\.md$/i.test(p)).sort());
   return { codigo, sql, docs };
 }
 const mtimeMax = fs_ => Math.max(0, ...fs_.map(f => { try { return fs.statSync(f).mtimeMs; } catch { return 0; } }));
@@ -107,7 +108,7 @@ function generar(r) {
     ...Object.keys(archivos).map(base).filter(b => b.length >= 5 && !GENERICOS.has(b))]);
   const modulos = {};
   for (const f of docs) {
-    const lineas = fs.readFileSync(f, 'utf8').split('\n'), id = path.basename(f, '.md'), secciones = [];
+    const lineas = fs.readFileSync(f, 'utf8').split('\n'), id = (/\/docs\/flujos\//.test(f.split(path.sep).join('/')) ? 'flujo:' : '') + path.basename(f, '.md'), secciones = [];
     let actual = null;
     lineas.forEach((l, i) => {
       const h = l.match(/^(#{1,3})\s+(.*)/);
@@ -120,7 +121,7 @@ function generar(r) {
     const total = {}; for (const s of secciones) for (const [n, c] of Object.entries(s.recursos)) total[n] = (total[n] || 0) + c;
     modulos[id] = { doc: rel(raiz, f), chars: lineas.join('\n').length, secciones, recursos: total };
   }
-  const mapa = { version: 1, generado: Math.round(mtimeMax([...codigo, ...sql, ...docs])), tablas: [...tablas].sort(), funciones: Object.fromEntries(Object.keys(funciones).sort().map(n => [n, { archivo: funciones[n].archivo, tablas: fnTablas[n] }])), triggers, edge: [...edge].sort(), archivos, modulos };
+  const mapa = { version: 1, generado: Math.round(mtimeMax([...codigo, ...sql, ...docs])), tablas: [...tablas].sort(), funciones: Object.fromEntries(Object.keys(funciones).sort().map(n => [n, { archivo: funciones[n].archivo, tablas: fnTablas[n] }])), triggers, edge: [...edge].sort(), archivos, modulos, flujos: verificarFlujos(raiz) };
   fs.mkdirSync(path.dirname(cacheDe(raiz)), { recursive: true });
   fs.writeFileSync(path.join(path.dirname(cacheDe(raiz)), '.gitignore'), '*\n');
   fs.writeFileSync(cacheDe(raiz), JSON.stringify(mapa));
@@ -129,6 +130,33 @@ function generar(r) {
   const dest = path.join(raiz, 'docs', 'contexto', 'mapa.md');
   if (!fs.existsSync(dest) || fs.readFileSync(dest, 'utf8') !== md) fs.writeFileSync(dest, md);
   return { mapa, md };
+}
+
+// Verifica cada evidencia `ruta:línea` `símbolo` de docs/flujos/*.md contra el código actual (sin IA).
+// VIGENTE: el símbolo está en esa línea · MOVIDO: está en otra línea del archivo · ROTO: no está o no existe.
+function verificarFlujos(raiz, actualizar = false) {
+  const dir = path.join(raiz, 'docs', 'flujos');
+  const res = [];
+  for (const f of recorrer(dir, p => p.endsWith('.md') && !/README\.md$/i.test(p)).sort()) {
+    let texto = fs.readFileSync(f, 'utf8');
+    const info = { id: 'flujo:' + path.basename(f, '.md'), doc: rel(raiz, f), pasos: 0, rotos: [], movidos: [], archivos: [] };
+    const cache = {};
+    const lineasDe = r_ => (cache[r_] = cache[r_] || (fs.existsSync(path.join(raiz, r_)) ? fs.readFileSync(path.join(raiz, r_), 'utf8').split('\n') : null));
+    texto = texto.replace(/`([\w@./-]+\.\w+):(\d+)`(\s*)`([^`]+)`/g, (todo, r_, n, esp, sim) => {
+      info.pasos++; if (!info.archivos.includes(r_)) info.archivos.push(r_);
+      const L = lineasDe(r_), linea = Number(n);
+      if (!L) { info.rotos.push(`${r_}:${n} ${sim} (archivo no existe)`); return todo; }
+      if ((L[linea - 1] || '').includes(sim)) return todo;
+      const cand = L.map((l, i) => l.includes(sim) ? i + 1 : 0).filter(Boolean).sort((a, b) => Math.abs(a - linea) - Math.abs(b - linea));
+      if (!cand.length) { info.rotos.push(`${r_}:${n} ${sim} (el símbolo ya no está)`); return todo; }
+      info.movidos.push(`${r_}:${n}→${cand[0]} ${sim}`);
+      return actualizar ? `\`${r_}:${cand[0]}\`${esp}\`${sim}\`` : todo;
+    });
+    info.estado = !info.pasos ? 'SIN_EVIDENCIA' : info.rotos.length ? 'ROTO' : info.movidos.length && !actualizar ? 'MOVIDO' : 'VIGENTE';
+    if (actualizar && info.movidos.length) fs.writeFileSync(f, texto);
+    res.push(info);
+  }
+  return res;
 }
 
 function usos(mapa) {
@@ -144,7 +172,12 @@ function resumen(mapa) {
     `Código: ${Object.keys(mapa.archivos).length} archivos · ${mapa.tablas.length} tablas · ${Object.keys(mapa.funciones).length} funciones SQL · ${Object.keys(mapa.triggers).length} triggers · ${mapa.edge.length} Edge Functions`, ''];
   if (Object.keys(mapa.modulos).length) {
     L.push('## Módulos documentados');
-    for (const [id, m] of Object.entries(mapa.modulos)) L.push(`- **${id}** (≈${tok(m.chars)} tokens, ${m.secciones.length} secciones): ${top(m.recursos, 6).join(', ') || '—'}`);
+    for (const [id, m] of Object.entries(mapa.modulos)) if (!id.startsWith('flujo:')) L.push(`- **${id}** (≈${tok(m.chars)} tokens, ${m.secciones.length} secciones): ${top(m.recursos, 6).join(', ') || '—'}`);
+    L.push('');
+  }
+  if ((mapa.flujos || []).length) {
+    L.push('## Flujos trazados (paso a paso con evidencia; `mapa.cjs impacto flujo:<id>` para ver sus secciones)');
+    for (const f of mapa.flujos) L.push(`- ${f.id} · ${f.estado} (${f.pasos} evidencias${f.rotos.length ? `, ${f.rotos.length} rotas: re-trazar con el agente cartografo` : ''})`);
     L.push('');
   }
   const compartidos = Object.entries(u).map(([n, s]) => [n, s.size, new Set([...s].map(f => mapa.archivos[f].area)).size]).sort((a, b) => b[2] - a[2] || b[1] - a[1]).slice(0, 12);
@@ -209,6 +242,7 @@ function impacto(r, q, riesgo = 'normal') {
   secs.sort((a, b) => b.puntos - a.puntos || a.tokens - b.tokens);
   out.leer = secs.slice(0, maxSec);
   out.modulos = [...new Set(secs.map(s => s.modulo))];
+  out.flujos = (mapa.flujos || []).filter(f => out.modulos.includes(f.doc) || (out.tipo === 'archivo' && f.archivos.includes(qn))).map(f => `${f.id} (${f.estado})`);
   out.tokensSugeridos = out.leer.reduce((s, x) => s + x.tokens, 0);
   out.tokensModulosCompletos = out.modulos.reduce((s, d) => s + tok(Object.values(mapa.modulos).find(m => m.doc === d).chars), 0);
   if (!out.leer.length) out.aviso = 'Ninguna sección de docs/modulos lo cita: revisa el código listado y documenta lo que confirmes.';
@@ -226,19 +260,31 @@ function imprimir(o) {
   if (a.funcionesSQL && a.funcionesSQL.length) console.log(`Funciones SQL que la tocan (${a.funcionesSQL.length}): ${corta(a.funcionesSQL, 12)}`);
   if (a.tablas) console.log(`Tablas que toca: ${a.tablas.join(', ') || '—'} · definida en ${a.definida}`);
   if (a.triggers && a.triggers.length) console.log(`Triggers (${a.triggers.length}): ${corta(a.triggers, 8)}`);
+  if (o.flujos && o.flujos.length) console.log(`Flujos que pasan por aquí: ${o.flujos.join(', ')}`);
   if (o.leer.length) { console.log('LEER (solo estas secciones, con Read offset/limit):'); o.leer.forEach(s => console.log(`- ${s.ref} §${s.titulo} (≈${s.tokens} tokens)`)); console.log(`Total ≈${o.tokensSugeridos} tokens · módulos completos serían ≈${o.tokensModulosCompletos}`); }
   if (o.aviso) console.log('⚠️ ' + o.aviso);
 }
 
 if (require.main === module) {
   const [cmd, q, ...resto] = process.argv.slice(2);
-  const i = resto.indexOf('--raiz'), raiz = i >= 0 ? resto[i + 1] : undefined;
+  const argv = process.argv.slice(2), i = argv.indexOf('--raiz'), raiz = i >= 0 ? argv[i + 1] : undefined;
   const riesgo = resto.includes('--risk') ? resto[resto.indexOf('--risk') + 1] : 'normal';
   try {
     if (cmd === 'generar') { const t0 = Date.now(); const { mapa, md } = generar(q && !q.startsWith('--') ? q : raiz); console.log(`mapa.md ≈${tok(md.length)} tokens · ${Object.keys(mapa.archivos).length} archivos · ${Object.keys(mapa.modulos).length} módulos documentados · ${Date.now() - t0} ms`); }
     else if (cmd === 'impacto' && q) { const o = impacto(raiz, q, riesgo); resto.includes('--json') ? console.log(JSON.stringify(o, null, 2)) : imprimir(o); }
     else if (cmd === 'secciones' && q) imprimir(impacto(raiz, q));
-    else { console.log('Uso: mapa.cjs generar | impacto <archivo|tabla|función|módulo> [--risk high] [--json] | secciones <módulo>'); process.exitCode = 2; }
+    else if (cmd === 'flujos') {
+      const actualizar = process.argv.includes('--actualizar-lineas');
+      const r_ = verificarFlujos(raizDe(raiz), actualizar);
+      if (process.argv.includes('--json')) console.log(JSON.stringify(r_, null, 2));
+      else if (!r_.length) console.log('No hay flujos en docs/flujos/. Trázalos con el agente cartografo.');
+      else for (const f of r_) {
+        console.log(`${f.estado.padEnd(13)} ${f.id} · ${f.pasos} evidencias${f.movidos.length ? ` · ${f.movidos.length} movidas${actualizar ? ' (líneas actualizadas)' : ' (usa --actualizar-lineas)'}` : ''}`);
+        for (const x of f.rotos) console.log(`   ROTO ${x}`);
+      }
+      if (r_.some(f => f.estado !== 'VIGENTE' && f.estado !== 'MOVIDO')) process.exitCode = 1;
+    }
+    else { console.log('Uso: mapa.cjs generar | impacto <archivo|tabla|función|módulo|flujo:id> [--risk high] [--json] | secciones <módulo> | flujos [--actualizar-lineas] [--json]'); process.exitCode = 2; }
   } catch (e) { console.error('✖ ' + e.message); process.exitCode = 1; }
 }
-module.exports = { generar, impacto, cargar, sentencias };
+module.exports = { generar, impacto, cargar, sentencias, verificarFlujos };

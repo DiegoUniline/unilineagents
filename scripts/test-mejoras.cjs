@@ -174,5 +174,26 @@ process.env.CLAUDE_PROJECT_DIR = pm; evaluar({}); delete process.env.CLAUDE_PROJ
 prueba('mapa: el hook de memoria lo actualiza', () => verdad(fs.readFileSync(path.join(pm, 'docs/contexto/mapa.md'), 'utf8').includes('5 tablas') || fs.readFileSync(path.join(pm, '.claude/cache/mapa.json'), 'utf8').includes('tabla_del_hook'), 'no se regeneró'));
 prueba('dist: existe .claude/scripts/mapa.cjs', () => verdad(fs.existsSync(path.join(DP, '.claude/scripts/mapa.cjs')), ''));
 
+// ---------- 8. Flujos del cartógrafo ----------
+escribir('docs/flujos/cobrar.md', '# Flujo: cobrar\n## Camino principal\n1. Lee `pagos` — `src/lib/cobranza.ts:1` `from("pagos")`\n2. Llama `src/lib/cobranza.ts:1` `rpc("cobrar"`\n');
+const vf1 = mapaJs.verificarFlujos(pm);
+prueba('flujos: una evidencia movida deja el flujo MOVIDO, no ROTO', () => { igual(vf1[0].estado, 'MOVIDO'); igual(vf1[0].rotos.length, 0); });
+prueba('flujos: MOVIDO indica la línea nueva', () => verdad(vf1[0].movidos[0].includes(':1→2'), JSON.stringify(vf1[0].movidos)));
+mapaJs.verificarFlujos(pm, true);
+prueba('flujos: --actualizar-lineas corrige y queda VIGENTE', () => { igual(mapaJs.verificarFlujos(pm)[0].estado, 'VIGENTE'); verdad(fs.readFileSync(path.join(pm, 'docs/flujos/cobrar.md'), 'utf8').includes('cobranza.ts:2'), ''); });
+escribir('docs/flujos/roto.md', '# Flujo: roto\n1. `src/lib/cobranza.ts:1` `funcionQueNoExiste`\n2. `src/no/existe.ts:3` `x`\n');
+const vf2 = mapaJs.verificarFlujos(pm).find(f => f.id === 'flujo:roto');
+prueba('flujos: símbolo inexistente o archivo borrado = ROTO', () => { igual(vf2.estado, 'ROTO'); igual(vf2.rotos.length, 2); });
+escribir('docs/flujos/vacio.md', '# Flujo: sin evidencia\nTexto sin citas.\n');
+prueba('flujos: sin evidencia no cuenta como válido', () => igual(mapaJs.verificarFlujos(pm).find(f => f.id === 'flujo:vacio').estado, 'SIN_EVIDENCIA'));
+const g2 = mapaJs.generar(pm);
+prueba('flujos: aparecen en mapa.md con su estado', () => verdad(/flujo:cobrar · VIGENTE/.test(g2.md) && /flujo:roto · ROTO/.test(g2.md) && /cartografo/.test(g2.md), g2.md));
+prueba('flujos: no se listan como módulos', () => verdad(!/\*\*flujo:/.test(g2.md), ''));
+prueba('flujos: impacto de una tabla muestra el flujo', () => verdad(mapaJs.impacto(pm, 'pagos').flujos.some(f => f.startsWith('flujo:cobrar')), JSON.stringify(mapaJs.impacto(pm, 'pagos').flujos)));
+prueba('flujos: impacto de un archivo muestra el flujo que lo cita', () => verdad(mapaJs.impacto(pm, 'src/lib/cobranza.ts').flujos.some(f => f.startsWith('flujo:cobrar')), ''));
+prueba('flujos: comando sale con código 1 si hay ROTO', () => { let c = 0; try { execFileSync(process.execPath, [path.join(R, 'scripts/mapa.cjs'), 'flujos', '--raiz', pm], { stdio: 'ignore' }); } catch (e) { c = e.status; } igual(c, 1); });
+prueba('cartografo: agente generado en dist', () => verdad(fs.readFileSync(path.join(DP, '.claude/agents/cartografo.md'), 'utf8').includes('AGENTE CARTÓGRAFO'), ''));
+prueba('cartografo: comando /trazar generado', () => verdad(fs.existsSync(path.join(DP, '.claude/skills/trazar/SKILL.md')), ''));
+
 console.log(`${fallas ? '❌' : '✅'} mejoras: ${ok} ok · ${fallas} fallas`);
 process.exit(fallas ? 1 : 0);
