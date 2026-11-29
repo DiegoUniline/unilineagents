@@ -174,6 +174,14 @@ process.env.CLAUDE_PROJECT_DIR = pm; evaluar({}); delete process.env.CLAUDE_PROJ
 prueba('mapa: el hook de memoria lo actualiza', () => verdad(fs.readFileSync(path.join(pm, 'docs/contexto/mapa.md'), 'utf8').includes('5 tablas') || fs.readFileSync(path.join(pm, '.claude/cache/mapa.json'), 'utf8').includes('tabla_del_hook'), 'no se regeneró'));
 prueba('dist: existe .claude/scripts/mapa.cjs', () => verdad(fs.existsSync(path.join(DP, '.claude/scripts/mapa.cjs')), ''));
 
+const pd = tmp('mapa-drop-');
+fs.mkdirSync(path.join(pd, 'supabase/migrations'), { recursive: true });
+fs.writeFileSync(path.join(pd, 'supabase/migrations/001.sql'), 'create table pagos (id int);\ncreate table temporal (id int);\ncreate function borrar() returns void as $$ select 1; $$ language sql;\ncreate trigger t_viejo after insert on public.pagos for each row execute function borrar();\ncreate trigger t_viejo after insert on otra for each row execute function borrar();');
+fs.writeFileSync(path.join(pd, 'supabase/migrations/002.sql'), '-- limpieza\nDROP TRIGGER IF EXISTS t_viejo ON public.pagos;\ndrop table if exists public.temporal;\nDROP FUNCTION IF EXISTS public.borrar();');
+const md_ = mapaJs.generar(pd).mapa;
+prueba('mapa: DROP TRIGGER quita solo el de esa tabla', () => { igual(Object.keys(md_.triggers).join(), 't_viejo@otra'); });
+prueba('mapa: DROP TABLE y DROP FUNCTION se respetan', () => { igual(md_.tablas.join(), 'pagos'); igual(Object.keys(md_.funciones).length, 0); });
+
 // ---------- 8. Flujos del cartógrafo ----------
 escribir('docs/flujos/cobrar.md', '# Flujo: cobrar\n## Camino principal\n1. Lee `pagos` — `src/lib/cobranza.ts:1` `from("pagos")`\n2. Llama `src/lib/cobranza.ts:1` `rpc("cobrar"`\n');
 const vf1 = mapaJs.verificarFlujos(pm);

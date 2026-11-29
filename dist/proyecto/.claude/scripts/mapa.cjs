@@ -72,12 +72,18 @@ function generar(r) {
     ? fs.readdirSync(path.join(raiz, 'supabase/functions'), { withFileTypes: true }).filter(d => d.isDirectory() && !d.name.startsWith('_')).map(d => d.name) : []);
   // --- SQL: tablas, funciones (última definición gana), triggers
   const tablas = new Set(), funciones = {}, triggers = {};
-  for (const f of sql) for (const s of sentencias(fs.readFileSync(f, 'utf8'))) {
+  // Migraciones en orden: lo creado después reemplaza; lo borrado (DROP) deja de existir.
+  const ID = '(?:"?\\w+"?\\.)?"?(\\w+)"?';
+  for (const f of sql) for (const s0 of sentencias(fs.readFileSync(f, 'utf8'))) {
+    const s = s0.replace(/^(\s*--[^\n]*\n|\s+)*/, '');
     let m;
-    if ((m = s.match(/create\s+table\s+(?:if\s+not\s+exists\s+)?(?:"?\w+"?\.)?"?(\w+)"?/i))) tablas.add(m[1]);
+    if ((m = s.match(new RegExp(`^drop\\s+trigger\\s+(?:if\\s+exists\\s+)?"?(\\w+)"?\\s+on\\s+${ID}`, 'i')))) delete triggers[`${m[1]}@${m[2]}`];
+    else if ((m = s.match(new RegExp(`^drop\\s+function\\s+(?:if\\s+exists\\s+)?${ID}`, 'i')))) delete funciones[m[1]];
+    else if ((m = s.match(new RegExp(`^drop\\s+table\\s+(?:if\\s+exists\\s+)?${ID}`, 'i')))) tablas.delete(m[1]);
+    else if ((m = s.match(/create\s+table\s+(?:if\s+not\s+exists\s+)?(?:"?\w+"?\.)?"?(\w+)"?/i))) tablas.add(m[1]);
     else if ((m = s.match(/create\s+(?:or\s+replace\s+)?function\s+(?:"?\w+"?\.)?"?(\w+)"?\s*\(/i))) funciones[m[1]] = { cuerpo: s, archivo: rel(raiz, f) };
     else if ((m = s.match(/create\s+(?:or\s+replace\s+)?(?:constraint\s+)?trigger\s+"?(\w+)"?[\s\S]*?\bon\s+(?:"?\w+"?\.)?"?(\w+)"?[\s\S]*?execute\s+(?:function|procedure)\s+(?:"?\w+"?\.)?"?(\w+)"?/i)))
-      triggers[m[1]] = { tabla: m[2], funcion: m[3] };
+      triggers[`${m[1]}@${m[2]}`] = { tabla: m[2], funcion: m[3] };
   }
   const palabra = (t, n) => new RegExp(`\\b${n}\\b`).test(t);
   const fnTablas = {};
@@ -227,10 +233,10 @@ function impacto(r, q, riesgo = 'normal') {
     out.afecta = { archivos: archivos.length, areas: porArea, ejemplos: archivos.slice(0, 8) };
     if (out.tipo === 'tabla') {
       out.afecta.funcionesSQL = Object.entries(mapa.funciones).filter(([, f]) => f.tablas.includes(q)).map(([n]) => n);
-      out.afecta.triggers = Object.entries(mapa.triggers).filter(([, t]) => t.tabla === q).map(([n, t]) => `${n} → ${t.funcion}`);
+      out.afecta.triggers = Object.entries(mapa.triggers).filter(([, t]) => t.tabla === q).map(([n, t]) => `${n.split("@")[0]} → ${t.funcion}`);
       if (riesgo === 'high') recursos.push(...out.afecta.funcionesSQL);
     }
-    if (out.tipo === 'función SQL') { out.afecta.tablas = mapa.funciones[q].tablas; out.afecta.definida = mapa.funciones[q].archivo; out.afecta.triggers = Object.entries(mapa.triggers).filter(([, t]) => t.funcion === q).map(([n, t]) => `${n} en ${t.tabla}`); }
+    if (out.tipo === 'función SQL') { out.afecta.tablas = mapa.funciones[q].tablas; out.afecta.definida = mapa.funciones[q].archivo; out.afecta.triggers = Object.entries(mapa.triggers).filter(([, t]) => t.funcion === q).map(([n, t]) => `${n.split("@")[0]} en ${t.tabla}`); }
   }
   // Secciones a leer: las que citan esos recursos, ordenadas por menciones
   const secs = [];
@@ -270,7 +276,7 @@ if (require.main === module) {
   const argv = process.argv.slice(2), i = argv.indexOf('--raiz'), raiz = i >= 0 ? argv[i + 1] : undefined;
   const riesgo = resto.includes('--risk') ? resto[resto.indexOf('--risk') + 1] : 'normal';
   try {
-    if (cmd === 'generar') { const t0 = Date.now(); const { mapa, md } = generar(q && !q.startsWith('--') ? q : raiz); console.log(`mapa.md ≈${tok(md.length)} tokens · ${Object.keys(mapa.archivos).length} archivos · ${Object.keys(mapa.modulos).length} módulos documentados · ${Date.now() - t0} ms`); }
+    if (cmd === 'generar') { const t0 = Date.now(); const { mapa, md } = generar(q && !q.startsWith('--') ? q : raiz); console.log(`mapa.md ≈${tok(md.length)} tokens · ${Object.keys(mapa.archivos).length} archivos · ${Object.keys(mapa.modulos).filter(k => !k.startsWith('flujo:')).length} módulos documentados · ${(mapa.flujos || []).length} flujos · ${Date.now() - t0} ms`); }
     else if (cmd === 'impacto' && q) { const o = impacto(raiz, q, riesgo); resto.includes('--json') ? console.log(JSON.stringify(o, null, 2)) : imprimir(o); }
     else if (cmd === 'secciones' && q) imprimir(impacto(raiz, q));
     else if (cmd === 'flujos') {

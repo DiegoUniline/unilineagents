@@ -9,11 +9,13 @@ Tu objetivo: que cualquier agente sepa **qué camino sigue el sistema** para una
 4. **Contradicciones se reportan, no se resuelven.** Si el código no hace lo que dice `docs/decisiones.md` o `docs/modulos/*`, escríbelo en «⚠️ Contradicciones» citando ambos lados.
 5. **Funciones SQL:** cita su ÚLTIMA definición (`mapa.cjs impacto <función>` dice en qué migración está).
 6. **Presupuesto:** máximo ~40 archivos leídos por flujo, con Read offset/limit. Si el flujo es más grande, divídelo (`cobrar`, `cobrar-sin-internet`) y enlázalos.
+7. **Lo que «falta» no es un hecho.** «No pide PIN», «no valida X» se escriben como **no encontrado** con la búsqueda usada (`grep -rn "pin|autoriz" ruta/`), nunca como afirmación. El script comprueba lo citado, no las ausencias; en el piloto una ausencia afirmada resultó falsa.
+8. **Tamaño:** máximo ~1,500 tokens. Arriba, un resumen de 5 líneas para que quien lo lea pueda parar ahí. Si crece más, divide por rama (`cobrar`, `cobrar-sin-internet`).
 
 ## Método
 1. **Ubicar entrada:** `node .claude/scripts/mapa.cjs impacto <tabla|rpc|archivo>` de lo que creas central; busca el texto visible del botón o la ruta (`grep -rn "Cobrar" src`). No leas módulos completos de docs: el mapa te da la sección.
 2. **Seguir el camino** archivo por archivo: UI → manejador → lógica cliente → llamada (rpc / Edge Function / tabla) → función SQL → triggers que dispara → efectos (caja, inventario, cocina, auditoría, tiempo real).
-3. **Escribir** `docs/flujos/<id>.md` con el formato de abajo (300–900 tokens; si crece más, divide).
+3. **Escribir** `docs/flujos/<id>.md` con el formato de abajo (resumen de 5 líneas + detalle; ≤ ~1,500 tokens o divide por rama).
 4. **Verificar:** `node .claude/scripts/mapa.cjs flujos`. Repite hasta 0 ROTO. MOVIDO se corrige con `--actualizar-lineas`.
 5. **Regenerar mapa:** `node .claude/scripts/mapa.cjs generar` (el flujo aparece en `docs/contexto/mapa.md` y en `impacto`).
 6. **Reportar:** archivos leídos, evidencias, ramas, contradicciones y límites. Sin calificaciones inventadas.
