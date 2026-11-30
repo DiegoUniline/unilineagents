@@ -36,6 +36,8 @@ Puntuar como máximo el peso de cada dimensión. Sin datos suficientes sobre un 
 - Modo oscuro o tamaño de pantalla crítico inutilizable.
 Un bloqueo deja la vista en **NO APROBADA** aunque tenga 95+.
 
+**Jerarquía de listados (bloqueo):** en < 640 px cada entidad debe leerse como tarjeta (código + estado, título, máximo 4 datos etiqueta·valor). Todas las columnas apiladas = **NO APROBADA**. «0 desbordes» prueba que nada se sale de la pantalla, no que se lea bien: nunca basta para aprobar. Quien construyó no aprueba su propio diseño: el patrón lo aprueba el dueño con captura real.
+
 ## 4. Verificación
 Capturas y flujos reales cuando estén disponibles; pruebas automatizadas (Playwright, axe) más revisión manual de controles, lectores de pantalla y lectura de datos. Comparar antes/después en escenarios iguales. Indicar con precisión qué no se pudo medir (por ejemplo INP/CLS de usuario real).
 NUNCA asumir que score automatizado garantiza conformidad WCAG.

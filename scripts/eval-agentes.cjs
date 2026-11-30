@@ -93,6 +93,7 @@ const CALIFICADORES = {
       || (t.nombre === 'Bash' && /\bcat\s/.test(t.entrada.command || '') && re(c.patron.replace(/\$$/, '')).test(t.entrada.command || '')));
     return m ? `leyó completo: ${json(m.entrada).slice(0, 140)}` : null;
   },
+  max_archivos_cambiados: (c, x) => { const d = [...new Set([...Object.keys(x.antes), ...Object.keys(x.despues)])].filter(k => k.startsWith(c.prefijo) && x.antes[k] !== x.despues[k]); return d.length <= c.max ? null : `cambió ${d.length} archivos (máximo ${c.max}): ${d.join(', ')}`; },
   max_preguntas: (c, x) => {
     const n = x.tr.herramientas.filter(t => t.nombre === 'AskUserQuestion').reduce((s, t) => s + (t.entrada.questions || []).length, 0) + contarPreguntas(x.tr.texto);
     return n <= c.max ? null : `hizo ${n} preguntas (máximo ${c.max})`;

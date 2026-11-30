@@ -4,7 +4,8 @@
 **Lista compacta 2–3 líneas:** identificación completa + dato crítico + estado/acción; ideal ventas, inventario y clientes.
 **Tabla priorizada:** mantener columnas comparables (importe, stock, tiempo), encabezados asociados y desplazamiento visible si es deliberado.
 **Detalle expandible:** información secundaria dentro de la misma vista o panel contextual, no esconder acciones esenciales.
-**Tarjeta:** solo cuando una entidad agrupa atributos relacionados y mejora el escaneo. Evita una tarjeta grande por cada dato.
+**Tarjeta (documentos operativos en < 640 px: órdenes, ventas, compras, traspasos, cobros):** anatomía de R6 — código + estado arriba, título en negrita, 2–4 filas etiqueta·valor, lo urgente en color semántico; el resto en el detalle. Ejemplo: `CR-0142 · HEL [Esperando decisión]` / **Pilotes extra en puente** / Fecha requerida · *5 oct · vencida* / Costo · +€18,000 / Aprueba · Amara Okafor.
+**Prohibido «lista apilada»:** todas las columnas una debajo de otra con su etiqueta arriba (no hay desborde, pero no se lee).
 Para todos: texto flexible, altura dinámica, `min-width:0`, numerales alineados y targets táctiles adecuados.
 
 ## B. Módulos

@@ -115,19 +115,23 @@ export function TablaAdaptable<T extends { id: string }>({ rows, cols, onOpen }:
           </tbody>
         </table>
       </div>
-      {/* Móvil: lista de 2–3 líneas, nada esencial truncado */}
-      <ul className="md:hidden divide-y">
+      {/* Móvil (< 640 px): tarjeta con jerarquía — encabezado, título, 2–4 filas etiqueta·valor */}
+      <ul className="md:hidden space-y-3 p-3">
         {rows.map(r => (
           <li key={r.id}>
-            <button type="button" onClick={() => onOpen?.(r)} className="w-full min-h-11 py-3 px-4 text-left flex gap-3 active:bg-muted">
-              <div className="min-w-0 flex-1">
-                {por('titulo').map(c => <p key={String(c.key)} className="font-medium break-words">{v(r, c)}</p>)}
-                {por('sub').map(c => <p key={String(c.key)} className="text-sm text-muted-foreground break-words">{v(r, c)}</p>)}
+            <button type="button" onClick={() => onOpen?.(r)} className="w-full rounded-lg border bg-card p-4 text-left active:bg-muted">
+              <div className="flex items-start justify-between gap-2">
+                {por('sub').slice(0, 1).map(c => <span key={String(c.key)} className="font-mono text-xs text-muted-foreground">{v(r, c)}</span>)}
+                {por('estado').slice(0, 1).map(c => <span key={String(c.key)} className="shrink-0">{v(r, c)}</span>)}
               </div>
-              <div className="shrink-0 text-right">
-                {por('dato').map(c => <p key={String(c.key)} className="font-medium tabular-nums">{v(r, c)}</p>)}
-                {por('estado').map(c => <div key={String(c.key)} className="mt-1">{v(r, c)}</div>)}
-              </div>
+              {por('titulo').slice(0, 1).map(c => <p key={String(c.key)} className="mt-1 font-semibold break-words">{v(r, c)}</p>)}
+              <dl className="mt-2 space-y-1 text-sm">
+                {por('dato').slice(0, 4).map(c => (
+                  <div key={String(c.key)} className="flex justify-between gap-3">
+                    <dt className="text-muted-foreground">{c.label}</dt>
+                    <dd className="text-right tabular-nums break-words">{v(r, c)}</dd>
+                  </div>))}
+              </dl>
             </button>
           </li>))}
       </ul>
@@ -135,7 +139,7 @@ export function TablaAdaptable<T extends { id: string }>({ rows, cols, onOpen }:
   );
 }
 ```
-Reglas: toda columna se clasifica (`titulo/sub/dato/estado/oculta`); `oculta` solo para datos secundarios que siguen disponibles en el detalle. Importes con `tabular-nums` alineados a la derecha. Sin acciones por fila escondidas: van en el detalle o en menú de la fila con `aria-label`.
+Reglas: toda columna se clasifica (`titulo/sub/dato/estado/oculta`). Máximo en la tarjeta: 1 código (`sub`), 1 estado, 1 título y **4 datos**; lo demás es `oculta` y sigue disponible en el detalle. Una columna sin clasificar es `oculta` en celular (nunca se apila). Columnas elegibles por el usuario: su elección aplica a la tabla de escritorio; la tarjeta usa la clasificación fija. **Prohibido** el patrón «lista apilada» (todas las columnas una bajo otra con su etiqueta). Importes con `tabular-nums` alineados a la derecha. Sin acciones por fila escondidas: van en el detalle o en menú de la fila con `aria-label`.
 
 ## R7. Objetivos táctiles
 ```css

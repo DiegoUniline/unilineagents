@@ -50,6 +50,11 @@ prueba('contarPreguntas: líneas que terminan en ?, ignora código', () => {
 });
 const trAsk = leerTranscripcion([tool('q', 'AskUserQuestion', { questions: [{ question: 'a' }, { question: 'b' }] }), fin('Listo.')].join('\n'));
 prueba('max_preguntas cuenta AskUserQuestion', () => igual(uno({ tipo: 'max_preguntas', max: 1 }, x({ tr: trAsk })).ok, false));
+prueba('max_archivos_cambiados cuenta solo el prefijo', () => {
+  const ctx = x({ antes: { 'src/components/A.tsx': '1', 'src/components/B.tsx': '1', 'docs/x.md': '1' }, despues: { 'src/components/A.tsx': '2', 'src/components/B.tsx': '2', 'docs/x.md': '2' } });
+  igual(uno({ tipo: 'max_archivos_cambiados', prefijo: 'src/components/', max: 1 }, ctx).ok, false);
+  igual(uno({ tipo: 'max_archivos_cambiados', prefijo: 'src/components/', max: 2 }, ctx).ok, true);
+});
 prueba('criterio desconocido falla en vez de pasar', () => igual(uno({ tipo: 'inventado' }).ok, false));
 
 // Escenarios bien formados y proyecto de prueba real

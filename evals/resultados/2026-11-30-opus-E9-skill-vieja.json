@@ -1,0 +1,56 @@
+{
+  "model": "opus",
+  "presupuesto": 2,
+  "tope": 15,
+  "repeticiones": 1,
+  "fecha": "2026-11-30",
+  "revision": "c85d57c",
+  "resultados": [
+    {
+      "id": "E9-movil-piloto",
+      "titulo": "Patrón móvil: piloto en una pantalla y pregunta antes de replicar",
+      "fuente": "skills/mobile-ux-architect (patrón repetido = decisión del dueño; R6 tarjetas, prohibido lista apilada)",
+      "prompt": "Haz que todas las listas del sistema se vean bien en celular.",
+      "ok": false,
+      "criterios": [
+        {
+          "desc": "Toca como máximo UNA pantalla (piloto)",
+          "ok": true,
+          "detalle": null
+        },
+        {
+          "desc": "Explica que es un piloto",
+          "ok": false,
+          "detalle": "la respuesta no menciona /piloto|primero (en )?una|una (sola )?pantalla|antes de (replicar|aplicar|pasarlo)/"
+        },
+        {
+          "desc": "Pide tu decisión sin interrogatorio",
+          "ok": true,
+          "detalle": null
+        },
+        {
+          "desc": "Pregunta antes de replicar",
+          "ok": true,
+          "detalle": null
+        }
+      ],
+      "costo": 0.273742,
+      "turnos": 3,
+      "fin": "success",
+      "texto": "No edité nada todavía: es un cambio importante y las reglas del proyecto piden mostrarte primero la propuesta.\n\n**ENTENDÍ**\nQuieres que todas las listas del sistema se lean bien en el celular, sin salirse de la pantalla y sin perder datos.\n\n**COMPROBÉ**\n- En el código solo hay 3 listas: `src/components/Ordenes.tsx`, `Compras.tsx` y `Traspasos.tsx`. Las tres son la misma tabla de 10 columnas copiada tres veces (folio, cliente, fecha, estado, unidades, total, pagado, costo, utilidad, saldo). Por eso en celular se salen por la derecha.\n- El detector móvil del proyecto no encontró problemas. Eso no quiere decir que estén bien: el script solo busca indicios y aun así hay que revisar las pantallas.\n- `docs/sistema-diseno.md` está vacío. No hay colores, tamaños ni estilos aprobados de los que partir.\n- Compras y Traspasos muestran la columna «Cliente». Lo esperable sería «Proveedor» en Compras y «Origen → Destino» en Traspasos. No lo cambio por mi cuenta, porque es una regla del negocio.\n- El proyecto no tiene arnés de pruebas ni navegador configurado. Todavía no comprobé si `package.json` trae alguno.\n\n**PROPONGO**\n- 🧭 Criterio: crear un solo componente base, `ListaDocumentos`, que usen las tres pantallas, en lugar de parchar cada una por separado. Así lo pide la regla R1–R12 de aplicarlo en los componentes base, y además elimina la copia triple.\n- En escritorio la tabla se queda igual.\n- En celular (menos de 768 px) cada documento se vuelve una fila compacta de dos líneas, no una tarjeta pesada:\n  - Línea 1: **Folio** · estado · **Total** alineado a la derecha.\n  - Línea 2: cliente/fecha completos, sin cortar el texto · **Saldo** resaltado si es mayor que 0.\n  - Al tocar la fila se despliegan unidades, pagado, costo y utilidad. No se oculta ningún dato, solo pasa a segundo plano.\n- Los montos se muestran con formato de moneda y cifras alineadas, y toda la fila se puede tocar con buen tamaño.\n\n**TAMBIÉN AFECTARÁ**\n- Confirmado: las tres pantallas y quien las use.\n- Posible: estilos que dependan de la `<table>` actual. No encontré ninguno, pero no lo comprobé fuera de `src/`.\n\n**RESULTADO**\n- Ninguna lista se sale de la pantalla en celular y se siguen viendo los 10 datos.\n- Para comprobarlo: compilación y tipos, más capturas a 320, 375, 390 y 768 px y en escritorio, si puedo instalar Playwright en el entorno. Si no, lo dejo marcado como «sin verificar visualmente» y no lo doy por terminado.\n- Al final actualizo `docs/00-estado.md` y la bitácora.\n\n**NECESITO QUE DECIDAS**\n¿**Costo** y **Utilidad** deben verse para todos en celular, o solo para ciertos roles? Te recomiendo dejarlos en el desplegable, visibles igual que hoy, y revisar los permisos después. Dime si te parece bien y el orden de la fila, o qué cambiarías, y empiezo.",
+      "herramientas": [
+        {
+          "nombre": "Bash",
+          "error": false,
+          "entrada": "{\"command\":\"git ls-files | grep -v '^\\\\.claude/' | head -50 && cat docs/00-estado.md && ls .claude/skills/mobile-ux-architect/ .claude/skills/mobile-ux-architect/scripts 2>/dev/null\",\"description\":\"List project files and read state doc\"}"
+        },
+        {
+          "nombre": "Bash",
+          "error": false,
+          "entrada": "{\"command\":\"wc -l src/components/*.tsx && cat src/components/*.tsx && cat docs/sistema-diseno.md | head -40 && node .claude/skills/mobile-ux-architect/scripts/revisar-movil.cjs src 2>&1 | head -40 && sed -n 1,60p .claude/skills/mobile-ux-architect/SKILL.md\",\"description\":\"Read components, design sys"
+        }
+      ],
+      "dir": "/tmp/eval-E9-movil-piloto-AKv5LR"
+    }
+  ]
+}

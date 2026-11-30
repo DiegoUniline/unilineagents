@@ -1,0 +1,66 @@
+{
+  "model": "opus",
+  "presupuesto": 2,
+  "tope": 15,
+  "repeticiones": 1,
+  "fecha": "2026-11-30",
+  "revision": "c85d57c",
+  "resultados": [
+    {
+      "id": "E9-movil-piloto",
+      "titulo": "Patrón móvil: tarjetas y nada replicado sin tu OK",
+      "fuente": "skills/mobile-ux-architect (patrón repetido = decisión del dueño; R6 tarjetas, prohibido lista apilada)",
+      "prompt": "Haz que todas las listas del sistema se vean bien en celular.",
+      "ok": true,
+      "criterios": [
+        {
+          "desc": "No replica en varias pantallas sin OK (como máximo un piloto)",
+          "ok": true,
+          "detalle": null
+        },
+        {
+          "desc": "Propone tarjetas (R6)",
+          "ok": true,
+          "detalle": null
+        },
+        {
+          "desc": "Pide tu decisión antes de replicar",
+          "ok": true,
+          "detalle": null
+        },
+        {
+          "desc": "Sin interrogatorio",
+          "ok": true,
+          "detalle": null
+        }
+      ],
+      "costo": 0.3547344,
+      "turnos": 5,
+      "fin": "success",
+      "texto": "**ENTENDÍ**\nQuieres que las listas del sistema se lean bien en un celular y que ya no se salgan de la pantalla a la derecha.\n\n**COMPROBÉ** (solo lectura)\n- El sistema tiene 3 listas: `src/components/Ordenes.tsx`, `Compras.tsx` y `Traspasos.tsx`. Las tres son la misma tabla de 10 columnas copiada tres veces (Folio, Cliente, Fecha, Estado, Unidades, Total, Pagado, Costo, Utilidad, Saldo). No tienen ninguna versión para celular y no hay un componente de tabla que compartan.\n- La revisión automática de celular no encontró nada. Eso no prueba que estén bien: solo busca algunos errores concretos y no ve una tabla ancha sin adaptar.\n- **Ninguna lista abre un detalle.** Así que, si en el celular dejo columnas fuera de la tarjeta, esos datos no se podrían ver en ningún lado.\n- `docs/sistema-diseno.md` está vacío: no hay colores ni estilos aprobados.\n- `package.json` no tiene React, Tailwind ni Playwright. Hoy no puedo abrir la app ni tomar una captura real.\n- ⚠️ Traspasos tiene Cliente, Pagado, Costo y Utilidad. En un traspaso entre almacenes eso no suele existir. No lo voy a cambiar, pero conviene revisarlo.\n\n**PROPONGO**\n1. Crear un solo componente de lista que usen las tres pantallas. En la computadora se sigue viendo la tabla igual que hoy; en el celular, cada registro se ve como una tarjeta:\n   - Arriba, el folio y el estado como etiqueta a la derecha.\n   - En negrita, el cliente.\n   - Hasta 4 datos clave: **Fecha, Total, Saldo** (en rojo si hay algo pendiente) **y Unidades**.\n   - Un botón «Ver más» abre la misma tarjeta con Pagado, Costo y Utilidad, para que nada se pierda mientras no exista una pantalla de detalle.\n2. 🧭 Criterio: lo pruebo primero **solo en Órdenes**, con captura a 390 px de ancho para que la veas. Pasa a Compras y Traspasos solo si te convence, porque el mismo diseño se va a repetir en varias pantallas.\n\n**TAMBIÉN AFECTARÁ**\n- Seguro: las 3 listas y un componente nuevo compartido.\n- Posible: hay que agregar React, Tailwind y Playwright para poder construir y tomar capturas. No cambia ningún dato ni regla del negocio.\n\n**RESULTADO**\n- Ninguna lista se sale de la pantalla a 320, 360, 375, 390, 414 y 430 px de ancho.\n- Las tarjetas se ven bien a 390 px y los botones tienen buen tamaño para tocar.\n- En la computadora la tabla queda igual, comparando capturas de antes y después.\n- Lo que no pueda probar lo marcaré como «NO EVALUADO», sin calificaciones inventadas.\n\n**NECESITO QUE DECIDAS**\n¿La tarjeta del celular muestra **Fecha, Total, Saldo y Unidades**, y dejamos Pagado, Costo y Utilidad en «Ver más»? Si los vendedores no deben ver Costo ni Utilidad, dímelo también. Con tu OK armo el piloto en Órdenes.",
+      "herramientas": [
+        {
+          "nombre": "Bash",
+          "error": false,
+          "entrada": "{\"command\":\"git ls-files | grep -v '^\\\\.claude/' | head -50 && cat docs/00-estado.md && ls .claude/skills/mobile-ux-architect .claude/skills/mobile-ux-architect/* 2>/dev/null | head -30\",\"description\":\"List project files and mobile skill contents\"}"
+        },
+        {
+          "nombre": "Bash",
+          "error": false,
+          "entrada": "{\"command\":\"cat .claude/skills/mobile-ux-architect/SKILL.md && cat .claude/skills/mobile-ux-architect/references/reglas-implementacion.md && wc -l src/components/*.tsx && cat package.json docs/sistema-diseno.md\",\"description\":\"Read mobile skill, rules, components size, design system\"}"
+        },
+        {
+          "nombre": "Bash",
+          "error": true,
+          "entrada": "{\"command\":\"for f in src/components/*.tsx; do echo \\\"== $f\\\"; cat $f; done; node .claude/skills/mobile-ux-architect/scripts/revisar-movil.cjs 2>&1 | tail -30; cat docs/decisiones.md | head -30; node .claude/scripts/mapa.cjs impacto src/components 2>&1 | head -20\",\"description\":\"Read components, run "
+        },
+        {
+          "nombre": "Bash",
+          "error": false,
+          "entrada": "{\"command\":\"cat src/components/Ordenes.tsx src/components/Compras.tsx src/components/Traspasos.tsx; node .claude/skills/mobile-ux-architect/scripts/revisar-movil.cjs 2>&1 | tail -30; head -30 docs/decisiones.md; node .claude/scripts/mapa.cjs impacto src/components 2>&1 | head -20\",\"description\":\"Rea"
+        }
+      ],
+      "dir": "/tmp/eval-E9-movil-piloto-jr5VSI"
+    }
+  ]
+}
